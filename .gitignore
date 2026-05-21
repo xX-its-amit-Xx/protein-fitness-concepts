@@ -32,3 +32,6 @@ venv/
 Thumbs.db
 
 # Notebook outputs are kept light; large embedded images stripped before commit
+
+# Claude Code harness artifacts
+.claude/

@@ -131,6 +131,36 @@ python scripts/04_evaluate_concepts.py --sae artifacts/sae.pt \
 
 ---
 
+## Running on a TPU (Kaggle / Colab)
+
+Device selection is centralised in [`_device.py`](src/protein_fitness_concepts/_device.py):
+`resolve_device("auto")` picks **XLA (TPU) > CUDA > CPU**, and the SAE training
+loop calls `xla_step()` to materialise the XLA graph each step (a no-op off
+TPU). The firing-stat update uses `torch.where` (static shapes) and checkpoints
+are saved on CPU, so a TPU run is portable and XLA-safe.
+
+```bash
+# On a TPU VM with torch_xla installed (Kaggle "TPU VM v3-8", Colab TPU):
+python -m protein_fitness_concepts.train_sae \
+    --synthetic-d 1280 --d-hidden 4096 --k 32 --steps 500 --device xla
+```
+
+A ready-to-run Kaggle kernel lives in [`kaggle/`](kaggle/) — it clones this
+repo, runs the test suite + smoke pipeline, then trains the SAE on the TPU.
+Push it with the Kaggle API (`kaggle kernels push -p kaggle/`).
+
+> **Reproduction note (this run).** The kernel was pushed and executed on
+> Kaggle with `enable_tpu: true`. The package validated cleanly there —
+> `pytest` 17/17 and the smoke pipeline produced real numbers
+> (variance explained **0.999**, concept mean max-AUROC **0.54**). However,
+> Kaggle served the **CPU image** rather than attaching a TPU: the account's
+> weekly accelerator quota was exhausted (GPU pushes were rejected with
+> *"Maximum weekly GPU quota of 30.00 hours reached"*, and TPU requests fall
+> back to CPU silently). The XLA code path is therefore gated on
+> `torch_xla` availability and will run on the TPU once an accelerator is
+> actually attached (where torch and torch_xla are preinstalled and matched —
+> avoiding the torch 2.10 / torch_xla ≤ 2.9 version gap seen on the CPU image).
+
 ## Results
 
 ### Smoke test (synthetic backend — reproduced by CI)

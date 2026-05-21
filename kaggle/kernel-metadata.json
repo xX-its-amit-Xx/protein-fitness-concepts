@@ -1,0 +1,14 @@
+{
+  "id": "knowledgegraphlover/protein-fitness-concepts-tpu",
+  "title": "protein-fitness-concepts-tpu",
+  "code_file": "kaggle_tpu_run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}
