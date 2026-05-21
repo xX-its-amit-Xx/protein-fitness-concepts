@@ -1,0 +1,63 @@
+[tool.poetry]
+name = "protein-fitness-concepts"
+version = "0.1.0"
+description = "Concept-enriched interpretability for protein language model (PLM)-based fitness prediction via sparse autoencoders."
+authors = ["Amit Shenoy <shenoy.am@husky.neu.edu>"]
+license = "MIT"
+readme = "README.md"
+homepage = "https://github.com/amitshenoy/protein-fitness-concepts"
+repository = "https://github.com/amitshenoy/protein-fitness-concepts"
+keywords = ["protein-language-models", "interpretability", "sparse-autoencoders", "esm2", "proteingym", "fitness-prediction"]
+packages = [{ include = "protein_fitness_concepts", from = "src" }]
+
+[tool.poetry.dependencies]
+python = ">=3.11,<3.13"
+torch = ">=2.2"
+numpy = ">=1.26"
+pandas = ">=2.0"
+scikit-learn = ">=1.3"
+scipy = ">=1.11"
+tqdm = ">=4.66"
+einops = ">=0.7"
+requests = ">=2.31"
+# Interpretability / dim-reduction
+shap = ">=0.44"
+captum = ">=0.7"
+umap-learn = ">=0.5"
+matplotlib = ">=3.8"
+# Bio / PLMs
+biopython = ">=1.83"
+fair-esm = ">=2.0"
+transformers = ">=4.38"
+# Optional experiment tracking
+wandb = { version = ">=0.16", optional = true }
+
+[tool.poetry.extras]
+tracking = ["wandb"]
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8.0"
+ruff = ">=0.4"
+
+[tool.poetry.scripts]
+pfc-train-sae = "protein_fitness_concepts.train_sae:main"
+pfc-concepts = "protein_fitness_concepts.concepts:main"
+pfc-benchmark = "protein_fitness_concepts.benchmark:main"
+
+[build-system]
+requires = ["poetry-core>=1.8.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]

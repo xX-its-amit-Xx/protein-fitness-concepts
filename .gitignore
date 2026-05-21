@@ -1,0 +1,34 @@
+# Data (documented in README, not committed) — keep the dir, ignore contents
+data/*
+!data/.gitkeep
+
+# Model checkpoints & artifacts
+*.pt
+*.ckpt
+artifacts/
+runs/
+wandb/
+outputs/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.env
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.mypy_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Notebook outputs are kept light; large embedded images stripped before commit

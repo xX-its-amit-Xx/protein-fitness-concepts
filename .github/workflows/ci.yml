@@ -1,0 +1,63 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('pyproject.toml') }}
+
+      # The smoke test deliberately avoids the heavy / network-bound stack
+      # (fair-esm, transformers, captum, shap). Those are imported lazily, so
+      # CI installs only what the SAE + concept + benchmark code needs and runs
+      # everything on the synthetic backend.
+      - name: Install CI dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install "torch>=2.2" "numpy>=1.26" "scipy>=1.11" "scikit-learn>=1.3" \
+                      "pandas>=2.0" "matplotlib>=3.8" "umap-learn>=0.5" \
+                      "tqdm>=4.66" ruff pytest
+
+      - name: Ruff (lint)
+        run: ruff check src tests scripts
+
+      - name: Pytest (smoke-test subset)
+        run: PYTHONPATH=src pytest -q
+
+      - name: End-to-end smoke pipeline (synthetic backend)
+        run: |
+          # Train an SAE on synthetic embeddings whose dim (320) matches the
+          # synthetic embedder the benchmark uses, so the SAE is loadable there.
+          PYTHONPATH=src python -m protein_fitness_concepts.train_sae \
+            --synthetic-n 2000 --synthetic-d 320 --d-hidden 512 --k 32 \
+            --steps 400 --log-every 200 --out artifacts/sae.pt
+          PYTHONPATH=src python -m protein_fitness_concepts.benchmark \
+            --backend synthetic --sae artifacts/sae.pt --n-synthetic 3 \
+            --head-hidden 32 --out artifacts/benchmark.json
+          PYTHONPATH=src python - <<'PY'
+          import json
+          b = json.load(open("artifacts/benchmark.json"))
+          assert b["n_assays"] == 3, b
+          import math
+          assert not math.isnan(b["mean_spearman"]), b
+          print("smoke pipeline OK:", b["mean_spearman"], b["mean_jaccard"])
+          PY
